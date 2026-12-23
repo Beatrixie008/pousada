@@ -85,7 +85,6 @@ t.querySelector('#google').onclick=async()=>{try{await persist();await auth.sign
 t.querySelector('#esqueci').onclick=async()=>{if(!t.email.value)return diz('Digite seu e-mail primeiro.');try{await auth.sendPasswordResetEmail(t.email.value)}catch(x){}diz('Se o e-mail estiver cadastrado, você receberá um link.')};
 let entrou=false;
 auth.onAuthStateChanged(async u=>{if(!u){if(entrou)location.reload();return}diz('Conta reconhecida, verificando acesso…');
-if(!u.emailVerified){await u.sendEmailVerification().catch(()=>{});await auth.signOut();return diz('Confirme o link enviado ao seu e-mail e entre novamente.')}
 try{await fs.collection('atividades').limit(1).get()}catch(x){const em=u.email;await auth.signOut();return diz(x.code==='permission-denied'?'Sem aprovação para o e-mail: '+em+'. Confira o ID do documento em "aprovados" e as regras publicadas.':'Erro no banco: '+(x.code||x.message))}
 entrou=true;t.hidden=true;liberar();
 const s=document.createElement('button');s.textContent='Sair';s.onclick=()=>auth.signOut();document.querySelector('nav').append(s)})});

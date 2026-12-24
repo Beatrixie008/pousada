@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<!doctype html><html lang="pt-BR"><head><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#35462f"><meta name="apple-mobile-web-app-title" content="Pousada"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pousada João de Deus</title>
 <meta name="claude:search" content="Sistema de gestão da Pousada João de Deus: registro de itens recebidos, relatório diário de plantão e visitas, e exportação em planilha.">
@@ -76,7 +76,7 @@ if(n==='downloads')return{save:async({filename,data})=>{const a=document.createE
 if(n==='assets'){return null;const st=firebase.storage();return{upload:async f=>{const id=crypto.randomUUID();await st.ref('arquivos/'+id).put(f,{contentDisposition:"attachment; filename*=UTF-8''"+encodeURIComponent(f.name)});return{id}},
 baixar:async id=>{location.href=await st.ref('arquivos/'+id).getDownloadURL()}}}return null}};
 addEventListener('DOMContentLoaded',()=>{
-const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 5</small></div>';
+const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 7</small></div>';
 document.body.append(t);
 const diz=m=>t.querySelector('#aviso-login').textContent=m,persist=()=>auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
 t.onsubmit=async e=>{e.preventDefault();try{await persist();await auth.signInWithEmailAndPassword(t.email.value,t.senha.value)}catch(x){diz('E-mail ou senha inválidos.')}};
@@ -123,7 +123,7 @@ const s=document.createElement('button');s.textContent='Sair';s.onclick=()=>auth
 <label>Ocorrências e observações<textarea name="ocorr" rows="3"></textarea></label>
 <button class="p" style="width:100%">Salvar relatório</button></form>
 <div class="r"><button id="cp">Copiar relatório</button><button id="tx">Baixar (.txt)</button></div>
-<div class="card" style="margin-top:10px;white-space:pre-wrap" id="pv"></div><h2>Relatórios salvos</h2><div id="hist"></div>
+<label style="margin-top:10px">Texto do relatório (toque para editar e acrescentar o que quiser)<textarea id="pv" rows="18"></textarea></label><button type="button" id="regerar" style="width:100%">Gerar texto novamente</button><h2>Relatórios salvos</h2><div id="hist"></div>
 </section>
 <section id="folg" hidden><h2>Controle de folgas</h2><form class="card" id="gf">
 <label>Funcionário<input name="nome" required></label>
@@ -146,7 +146,7 @@ const $=s=>document.querySelector(s),ler=()=>{try{return JSON.parse(localStorage
 const hoje=()=>new Date().toLocaleDateString('sv-SE'),br=d=>d.split('-').reverse().join('/');
 let perfil=ler();if(perfil.abertura==='nao')$('#intro')?.remove();document.documentElement.classList.toggle('calmo',perfil.efeitos==='nao');
 let itens=[],rels={},db=null,dl=null,dirty=false,arm=null;
-const msg=t=>{$('#st').textContent=t;if(t==='Banco de dados conectado')return;let a=$('#aviso');if(!a){a=document.createElement('div');a.id='aviso';a.setAttribute('role','status');a.style.cssText='position:fixed;top:12px;left:12px;right:12px;max-width:480px;margin:auto;z-index:15;background:var(--g);color:var(--on);padding:12px;border-radius:12px;text-align:center';document.body.append(a)}a.textContent=t;a.hidden=false;clearTimeout(a.t);a.t=setTimeout(()=>a.hidden=true,3500)};
+let msg=t=>{$('#st').textContent=t;if(t==='Banco de dados conectado')return;let a=$('#aviso');if(!a){a=document.createElement('div');a.id='aviso';a.setAttribute('role','status');a.style.cssText='position:fixed;top:12px;left:12px;right:12px;max-width:480px;margin:auto;z-index:15;background:var(--g);color:var(--on);padding:12px;border-radius:12px;text-align:center';document.body.append(a)}a.textContent=t;a.hidden=false;clearTimeout(a.t);a.t=setTimeout(()=>a.hidden=true,3500)};
 f.data.value=rd.value=hoje();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!==b.dataset.v);previa()});
 function el(t,x,c){const e=document.createElement(t);e.textContent=x||'';if(c)e.className=c;return e}
@@ -166,7 +166,7 @@ f.onsubmit=async e=>{e.preventDefault();if(!db)return msg('Banco de dados indisp
 const o=Object.fromEntries(new FormData(f));o.ts=Date.now();const b=f.querySelector('button');b.disabled=true;
 try{await db.doc('itens/'+crypto.randomUUID()).set(o);f.item.value=f.obs.value='';f.qtd.value=1;msg('Item registrado ✔')}catch(e){msg('Não foi possível salvar. Verifique sua permissão.')}b.disabled=false};
 rf.onsubmit=async e=>{e.preventDefault();if(!db)return msg('Banco de dados indisponível: nada foi salvo.');
-const o={data:rd.value,texto:texto(),salvoEm:new Date().toLocaleString('pt-BR')};['plantao','visitas','materiais','ocorr'].forEach(n=>o[n]=rf[n].value);
+const o={data:rd.value,texto:texto(),editado:man!==null,salvoEm:new Date().toLocaleString('pt-BR')};['plantao','visitas','materiais','ocorr'].forEach(n=>o[n]=rf[n].value);
 try{await db.doc('relatorios/'+rd.value).set(o);dirty=false;msg('Relatório salvo ✔')}catch(e){msg('Não foi possível salvar o relatório.')}};
 $('#cp').onclick=()=>navigator.clipboard.writeText(texto()).then(()=>msg('Relatório copiado ✔'),()=>msg('Selecione o texto abaixo e copie.'));
 async function baixa(filename,data){if(!dl)return msg('Download indisponível nesta visualização.');try{await dl.save({filename,data})}catch(e){msg('Download não concluído.')}}
@@ -339,4 +339,70 @@ const item=document.querySelector(`nav [data-v=${v}]`);item.addEventListener('cl
 document.querySelectorAll('nav button').forEach(b=>{if(!G.some(g=>g[0]===b.dataset.v))b.addEventListener('click',()=>marca(b.dataset.v))});
 sub.hidden=true}
 </script>
-</body></html>
+<style>
+nav{background:linear-gradient(170deg,#4a6340,#27361f)!important;border:0!important}nav button{color:#e9e4d6;transition:background .25s,padding .25s}nav button:hover{background:#ffffff1f;padding-left:18px}nav button.on{background:#efe9dc!important;color:#27361f!important;font-weight:600;box-shadow:0 4px 14px #0004}
+#brilho{position:fixed;left:0;top:0;width:360px;height:360px;margin:-180px;border-radius:50%;background:radial-gradient(circle,#8fae7a2e,transparent 65%);pointer-events:none;z-index:1;transition:transform .15s ease-out}
+@media(hover:hover){.st .card:hover{transform:translateY(-6px) scale(1.03)}input:hover,select:hover,textarea:hover{border-color:var(--g)}h2:hover{letter-spacing:1.2px}}h2{transition:letter-spacing .3s}
+.novo{width:auto;margin:0 0 12px;border-radius:30px;background:var(--g);color:var(--on);padding:9px 18px;font-size:14px}
+form.abre{animation:up .35s}
+#festa{position:fixed;inset:0;z-index:30;display:grid;place-content:center;pointer-events:none}
+#festa b{width:92px;height:92px;border-radius:50%;background:#55684a;color:#fff;display:grid;place-content:center;font-size:44px;box-shadow:0 0 0 0 #b99a55;animation:selo 1.1s ease forwards}
+#festa i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4px;border-radius:50%;animation:voa .9s ease-out forwards}
+@keyframes selo{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.1);opacity:1}45%{transform:scale(1)}75%{opacity:1;box-shadow:0 0 0 28px #b99a5500}100%{opacity:0;transform:translateY(-20px)}}
+@keyframes voa{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+#tranca{background:radial-gradient(circle at 30% 20%,#5d7a4f,#1f2b1a 75%)!important;overflow:auto}
+#tranca div{background:#faf9f6;color:#24261f;padding:28px 24px;border-radius:26px;box-shadow:0 30px 70px #0007;animation:up .7s both;width:min(370px,90vw)!important}
+#tranca div img{width:108px;border-radius:24px;margin:-4px auto 0;box-shadow:0 10px 24px #35462f66;animation:flutua 4s ease-in-out infinite}
+#tranca h2{margin:8px 0 0;font-size:23px}#tranca input{background:#fff;color:#24261f;padding:13px}#tranca button{border-color:#55684a;color:#55684a;padding:12px}#tranca button.p{background:linear-gradient(90deg,#55684a,#35462f);color:#fff;border:0}#tranca #esqueci{border:0;font-size:14px;padding:4px}
+@keyframes flutua{50%{transform:translateY(-6px)}}
+</style><script>
+let man=null;const pv=$('#pv'),gerar=texto,carregaAntes=carrega;
+texto=()=>man??gerar();
+previa=()=>{if(document.activeElement!==pv)pv.value=texto()};
+carrega=()=>{const r=rels[rd.value];man=r&&r.editado?r.texto:null;carregaAntes()};rd.onchange=carrega;
+pv.oninput=()=>{man=pv.value;dirty=true};$('#regerar').onclick=()=>{man=null;dirty=true;previa()};
+function festa(sinal){if(raiz.classList.contains('calmo'))return;const f=el('div');f.id='festa';f.setAttribute('aria-hidden','true');
+for(let n=0;n<18;n++){const i=el('i'),a=n*Math.PI/9,d=90+n%3*30;i.style.cssText=`--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;background:${n%2?'#b99a55':'#7f9a6c'}`;f.append(i)}
+f.append(el('b',sinal||'✓'));document.body.append(f);setTimeout(()=>f.remove(),1200)}
+const msgAntes=msg;
+function dobra(form,rotulo){const b=el('button','+ '+rotulo,'novo');b.type='button';form.before(b);form.hidden=true;
+const por=v=>{form.hidden=!v;form.classList.toggle('abre',v);b.textContent=v?'✕ Fechar':'+ '+rotulo};b.onclick=()=>por(form.hidden);
+const c=form.lastElementChild;if(c.textContent==='Cancelar edição'){new MutationObserver(()=>{por(!c.hidden);if(!c.hidden)form.scrollIntoView({behavior:'smooth'})}).observe(c,{attributes:true,attributeFilter:['hidden']});}return por}
+const fecharRapido=dobra($('#qf'),'Nova atividade');
+[['#af','Nova atividade'],['#f','Novo recebimento'],['#gf','Nova folga']].forEach(([q,r])=>dobra($(q),r));
+const nomesNovos={funcionarios:'Novo funcionário',admissoes:'Nova admissão',demissoes:'Nova demissão',hospedes:'Novo hóspede',documentos:'Novo documento'};
+for(const k in nomesNovos)dobra($('#'+k+' form'),nomesNovos[k]);
+msg=t=>{msgAntes(t);if(/✔/.test(t)&&!/copiado|Configura|conectado/.test(t)){festa();if(t==='Atividade criada ✔')fecharRapido(false)}};
+document.querySelector('#ativ h2').textContent='Atividades';
+addEventListener('click',e=>{const b=e.target.closest('button[aria-label=Concluir]');if(b&&b.textContent!=='✓')festa('★')},true);
+const luz=el('div');luz.id='brilho';luz.hidden=true;document.body.append(luz);
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||raiz.classList.contains('calmo'))return;luz.hidden=false;luz.style.transform=`translate(${e.clientX}px,${e.clientY}px)`});
+addEventListener('DOMContentLoaded',()=>{const i=el('img');i.src=$('#logo').src;i.alt='';$('#tranca div').prepend(i)});
+previa();
+</script><style>.semana{display:grid;gap:8px;margin-bottom:12px}@media(min-width:900px){.semana{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.col{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:8px;min-height:76px}.col.hj{border:2px solid var(--g)}.col.alvo{background:#8fae7a40;border:2px dashed var(--g)}
+.ficha{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:var(--g);color:var(--on);border-radius:10px;padding:8px;margin-top:6px;font-size:13px;overflow-wrap:anywhere}.ficha.feita{opacity:.55;text-decoration:line-through}
+.voando{position:fixed;z-index:40;pointer-events:none;width:160px;box-shadow:0 14px 30px #0006;transform:rotate(3deg)}</style>
+<script>
+{let ref=new Date(),aberto=false;const ver=el('button','Ver em calendário');ver.type='button';ver.style.cssText='width:100%;margin-bottom:12px';
+const box=el('div');box.id='semana';box.hidden=true;const sec=$('#ativ');sec.querySelector('h2').after(ver,box);
+const outros=()=>['#al','#prox'].map(q=>$(q)).flatMap(x=>[x,x.previousElementSibling]);
+const iso=d=>d.toLocaleDateString('sv-SE');
+function semana(){if(!aberto)return;box.textContent='';const ini=new Date(ref);ini.setDate(ini.getDate()-(ini.getDay()+6)%7);
+const fim=new Date(ini);fim.setDate(fim.getDate()+6);const top=el('div','','acts'),a=el('button','‹'),z=el('button','›'),m=d=>d.toLocaleDateString('pt-BR',{month:'long'});
+const t=el('b',(m(ini)===m(fim)?m(ini):m(ini)+' / '+m(fim))+' de '+fim.getFullYear());t.style.cssText='flex:1;text-align:center';
+a.onclick=()=>{ref.setDate(ref.getDate()-7);semana()};z.onclick=()=>{ref.setDate(ref.getDate()+7);semana()};top.append(a,t,z);
+const g=el('div','','semana');['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'].forEach((n,i)=>{const d=new Date(ini);d.setDate(d.getDate()+i);const k=iso(d),c=el('div','',k===hoje()?'col hj':'col');c.dataset.dia=k;
+c.append(el('b',n),el('div',br(k).slice(0,5)));doDia(k).forEach(x=>c.append(ficha(x)));g.append(c)});
+box.append(top,el('small','Segure uma atividade e arraste para outro dia. Toque para editar.'),g)}
+function ficha(x){const f=el('div',(x.hora?x.hora+' · ':'')+x.titulo,x.feito?'ficha feita':'ficha');
+f.onpointerdown=e=>{e.preventDefault();e.stopPropagation();const x0=e.clientX,y0=e.clientY;let v=null,alvo=null;
+const mover=ev=>{if(!v&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<8)return;if(!v){v=f.cloneNode(true);v.classList.add('voando');document.body.append(v)}
+v.style.left=ev.clientX-80+'px';v.style.top=ev.clientY-20+'px';if(ev.clientY>innerHeight-60)scrollBy(0,14);if(ev.clientY<60)scrollBy(0,-14);
+alvo?.classList.remove('alvo');alvo=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-dia]');alvo?.classList.add('alvo')};
+const soltar=ev=>{removeEventListener('pointermove',mover);removeEventListener('pointerup',soltar);removeEventListener('pointercancel',soltar);v?.remove();alvo?.classList.remove('alvo');
+if(ev.type==='pointercancel')return;if(!v)return editaAtiv(x);if(alvo&&alvo.dataset.dia!==x.data)db.doc('atividades/'+x.id).update({data:alvo.dataset.dia}).then(()=>msg('Atividade movida ✔'),()=>msg('Não foi possível mover.'))};
+addEventListener('pointermove',mover);addEventListener('pointerup',soltar);addEventListener('pointercancel',soltar)};return f}
+ver.onclick=()=>{aberto=!aberto;box.hidden=!aberto;outros().forEach(x=>x.hidden=aberto);ver.textContent=aberto?'Ver em lista':'Ver em calendário';semana()};
+const antes=painel;painel=()=>{antes();semana()};}
+</script></body></html>

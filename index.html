@@ -76,7 +76,7 @@ if(n==='downloads')return{save:async({filename,data})=>{const a=document.createE
 if(n==='assets'){return null;const st=firebase.storage();return{upload:async f=>{const id=crypto.randomUUID();await st.ref('arquivos/'+id).put(f,{contentDisposition:"attachment; filename*=UTF-8''"+encodeURIComponent(f.name)});return{id}},
 baixar:async id=>{location.href=await st.ref('arquivos/'+id).getDownloadURL()}}}return null}};
 addEventListener('DOMContentLoaded',()=>{
-const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 7</small></div>';
+const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 8</small></div>';
 document.body.append(t);
 const diz=m=>t.querySelector('#aviso-login').textContent=m,persist=()=>auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
 t.onsubmit=async e=>{e.preventDefault();try{await persist();await auth.signInWithEmailAndPassword(t.email.value,t.senha.value)}catch(x){diz('E-mail ou senha inválidos.')}};
@@ -374,14 +374,16 @@ const nomesNovos={funcionarios:'Novo funcionário',admissoes:'Nova admissão',de
 for(const k in nomesNovos)dobra($('#'+k+' form'),nomesNovos[k]);
 msg=t=>{msgAntes(t);if(/✔/.test(t)&&!/copiado|Configura|conectado/.test(t)){festa();if(t==='Atividade criada ✔')fecharRapido(false)}};
 document.querySelector('#ativ h2').textContent='Atividades';
-addEventListener('click',e=>{const b=e.target.closest('button[aria-label=Concluir]');if(b&&b.textContent!=='✓')festa('★')},true);
+addEventListener('click',e=>{const b=e.target.closest('button[aria-label=Concluir]');if(b&&b.textContent!=='✓'&&!b.dataset.feito)festa('★')},true);
 const luz=el('div');luz.id='brilho';luz.hidden=true;document.body.append(luz);
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||raiz.classList.contains('calmo'))return;luz.hidden=false;luz.style.transform=`translate(${e.clientX}px,${e.clientY}px)`});
 addEventListener('DOMContentLoaded',()=>{const i=el('img');i.src=$('#logo').src;i.alt='';$('#tranca div').prepend(i)});
 previa();
 </script><style>.semana{display:grid;gap:8px;margin-bottom:12px}@media(min-width:900px){.semana{grid-template-columns:repeat(7,minmax(0,1fr))}}
 .col{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:8px;min-height:76px}.col.hj{border:2px solid var(--g)}.col.alvo{background:#8fae7a40;border:2px dashed var(--g)}
-.ficha{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:var(--g);color:var(--on);border-radius:10px;padding:8px;margin-top:6px;font-size:13px;overflow-wrap:anywhere}.ficha.feita{opacity:.55;text-decoration:line-through}
+.ficha{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:var(--g);color:var(--on);border-radius:10px;padding:8px;margin-top:6px;font-size:13px;overflow-wrap:anywhere}.ficha.feita{opacity:.6}.ficha.feita span{text-decoration:line-through}
+.col{min-height:130px;padding:12px;font-size:16px}@media(min-width:900px){.col{min-height:max(420px,58vh)}}.ficha{font-size:15px;padding:10px}.ficha span{display:block}
+.marca{width:100%;margin-top:8px;padding:8px 2px;font-size:12px;background:#fff;color:#27361f;border:0}
 .voando{position:fixed;z-index:40;pointer-events:none;width:160px;box-shadow:0 14px 30px #0006;transform:rotate(3deg)}</style>
 <script>
 {let ref=new Date(),aberto=false;const ver=el('button','Ver em calendário');ver.type='button';ver.style.cssText='width:100%;margin-bottom:12px';
@@ -402,7 +404,9 @@ v.style.left=ev.clientX-80+'px';v.style.top=ev.clientY-20+'px';if(ev.clientY>inn
 alvo?.classList.remove('alvo');alvo=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-dia]');alvo?.classList.add('alvo')};
 const soltar=ev=>{removeEventListener('pointermove',mover);removeEventListener('pointerup',soltar);removeEventListener('pointercancel',soltar);v?.remove();alvo?.classList.remove('alvo');
 if(ev.type==='pointercancel')return;if(!v)return editaAtiv(x);if(alvo&&alvo.dataset.dia!==x.data)db.doc('atividades/'+x.id).update({data:alvo.dataset.dia}).then(()=>msg('Atividade movida ✔'),()=>msg('Não foi possível mover.'))};
-addEventListener('pointermove',mover);addEventListener('pointerup',soltar);addEventListener('pointercancel',soltar)};return f}
-ver.onclick=()=>{aberto=!aberto;box.hidden=!aberto;outros().forEach(x=>x.hidden=aberto);ver.textContent=aberto?'Ver em lista':'Ver em calendário';semana()};
+addEventListener('pointermove',mover);addEventListener('pointerup',soltar);addEventListener('pointercancel',soltar)};const k=el('button',x.feito?'✓ Concluída':'○ Concluir','marca');k.type='button';k.setAttribute('aria-label','Concluir');if(x.feito)k.dataset.feito=1;
+k.onpointerdown=e=>e.stopPropagation();k.onclick=e=>{e.stopPropagation();db.doc('atividades/'+x.id).update({feito:!x.feito}).catch(()=>msg('Não foi possível alterar.'))};
+const n=el('span',f.textContent);f.textContent='';f.append(n,k);return f}
+ver.onclick=()=>{aberto=!aberto;box.hidden=!aberto;document.querySelector('main').style.maxWidth=aberto?'1400px':'';outros().forEach(x=>x.hidden=aberto);ver.textContent=aberto?'Ver em lista':'Ver em calendário';semana()};
 const antes=painel;painel=()=>{antes();semana()};}
 </script></body></html>

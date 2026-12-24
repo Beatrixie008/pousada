@@ -71,12 +71,12 @@ firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),fs=firebase.firestore();
 let liberar;const liberado=new Promise(r=>liberar=r);
 window.claude={use:async n=>{await liberado;
-if(n==='db')return fs;
+if(n==='db'){const base='contas/'+auth.currentUser.uid+'/';return{doc:p=>fs.doc(base+p),collection:c=>fs.collection(base+c)}}
 if(n==='downloads')return{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;a.click()}};
 if(n==='assets'){return null;const st=firebase.storage();return{upload:async f=>{const id=crypto.randomUUID();await st.ref('arquivos/'+id).put(f,{contentDisposition:"attachment; filename*=UTF-8''"+encodeURIComponent(f.name)});return{id}},
 baixar:async id=>{location.href=await st.ref('arquivos/'+id).getDownloadURL()}}}return null}};
 addEventListener('DOMContentLoaded',()=>{
-const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 3</small></div>';
+const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 5</small></div>';
 document.body.append(t);
 const diz=m=>t.querySelector('#aviso-login').textContent=m,persist=()=>auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
 t.onsubmit=async e=>{e.preventDefault();try{await persist();await auth.signInWithEmailAndPassword(t.email.value,t.senha.value)}catch(x){diz('E-mail ou senha inválidos.')}};
@@ -85,7 +85,7 @@ t.querySelector('#google').onclick=async()=>{try{await persist();await auth.sign
 t.querySelector('#esqueci').onclick=async()=>{if(!t.email.value)return diz('Digite seu e-mail primeiro.');try{await auth.sendPasswordResetEmail(t.email.value)}catch(x){}diz('Se o e-mail estiver cadastrado, você receberá um link.')};
 let entrou=false;
 auth.onAuthStateChanged(async u=>{if(!u){if(entrou)location.reload();return}diz('Conta reconhecida, verificando acesso…');
-try{await fs.collection('atividades').limit(1).get()}catch(x){const em=u.email;await auth.signOut();return diz(x.code==='permission-denied'?'Sem aprovação para o e-mail: '+em+'. Confira o ID do documento em "aprovados" e as regras publicadas.':'Erro no banco: '+(x.code||x.message))}
+try{await fs.collection('contas/'+u.uid+'/atividades').limit(1).get()}catch(x){await auth.signOut();return diz(x.code==='permission-denied'?'Acesso negado pelo banco: confira se as novas regras foram publicadas.':'Erro no banco: '+(x.code||x.message))}
 entrou=true;t.hidden=true;liberar();
 const s=document.createElement('button');s.textContent='Sair';s.onclick=()=>auth.signOut();document.querySelector('nav').append(s)})});
 </script>

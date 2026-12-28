@@ -76,7 +76,7 @@ if(n==='downloads')return{save:async({filename,data})=>{const a=document.createE
 if(n==='assets'){return null;const st=firebase.storage();return{upload:async f=>{const id=crypto.randomUUID();await st.ref('arquivos/'+id).put(f,{contentDisposition:"attachment; filename*=UTF-8''"+encodeURIComponent(f.name)});return{id}},
 baixar:async id=>{location.href=await st.ref('arquivos/'+id).getDownloadURL()}}}return null}};
 addEventListener('DOMContentLoaded',()=>{
-const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 8</small></div>';
+const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 9</small></div>';
 document.body.append(t);
 const diz=m=>t.querySelector('#aviso-login').textContent=m,persist=()=>auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
 t.onsubmit=async e=>{e.preventDefault();try{await persist();await auth.signInWithEmailAndPassword(t.email.value,t.senha.value)}catch(x){diz('E-mail ou senha inválidos.')}};
@@ -186,7 +186,7 @@ function doDia(d){return ats.filter(a=>a.data===d).sort((a,b)=>(a.hora||'99').lo
 function linhas(box,l){box.textContent='';if(!l.length)box.append(el('div','Nenhuma atividade para este dia.','card'));
 l.forEach(a=>{const c=el('div','','card at'+(a.feito?' ok':'')),k=el('button',a.feito?'✓':'○',a.feito?'p':''),d=el('div'),x=el('button',arm===a.id?'Confirmar':'✕');
 k.setAttribute('aria-label','Concluir');x.setAttribute('aria-label','Excluir');
-d.append(el('b',(a.hora?a.hora+' · ':'')+a.titulo),el('br'),el('small',(a.data!==hoje()?br(a.data)+' · ':'')+(a.resp||'Sem responsável')));if(a.desc)d.append(el('div',a.desc,'ds'));d.style.cursor='pointer';d.onclick=()=>editaAtiv(a);const ed=el('button','✎');ed.setAttribute('aria-label','Abrir e editar');ed.onclick=()=>editaAtiv(a);
+d.append(selo(a.prio),el('b',(a.hora?a.hora+' · ':'')+a.titulo),el('br'),el('small',(a.data!==hoje()?br(a.data)+' · ':'')+(a.resp||'Sem responsável')));if(a.desc)d.append(el('div',a.desc,'ds'));d.style.cursor='pointer';d.onclick=()=>editaAtiv(a);const ed=el('button','✎');ed.setAttribute('aria-label','Abrir e editar');ed.onclick=()=>editaAtiv(a);
 const ref=()=>db.doc('atividades/'+a.id),falha=()=>msg('Sem permissão para alterar.');
 k.onclick=()=>ref().update({feito:!a.feito}).catch(falha);
 x.onclick=()=>{if(arm!==a.id){arm=a.id;return painel()}descartar('atividades',a,a.titulo).catch(falha)};
@@ -250,11 +250,11 @@ cG.onclick=fimG;
 function folgas(){const h=hoje(),A=$('#gp'),B=$('#ga');A.textContent=B.textContent='';
 $('#fh').textContent=folgam(h).map(x=>x.nome).join(', ')||'Ninguém';
 [...fol].sort((a,b)=>a.ini.localeCompare(b.ini)).forEach(g=>{const c=el('div','','card it'),d=el('div'),ed=el('button','✎'),x=el('button',arm===g.id?'Confirmar':'✕');
-d.style.flex=1;d.append(el('b',g.nome),el('br'),el('small',`${br(g.ini)}${g.fim!==g.ini?' a '+br(g.fim):''} · ${g.tipo}${g.obs?' · '+g.obs:''}`));
+d.style.flex=1;d.append(el('b',g.nome),el('br'),el('small',`${periodo(g)} · ${g.tipo}${g.obs?' · '+g.obs:''}`));
 ed.setAttribute('aria-label','Editar folga');x.setAttribute('aria-label','Excluir folga');
 ed.onclick=()=>{edG=g;preenche(gf,g);bG.textContent='Salvar alterações';cG.hidden=false;gf.scrollIntoView({behavior:'smooth'})};
 x.onclick=()=>{if(arm!==g.id){arm=g.id;return folgas()}descartar('folgas',g,g.nome+' · '+br(g.ini)).catch(()=>msg('Sem permissão para excluir.'))};
-c.append(d,ed,x);g.fim>=h?A.append(c):B.prepend(c)});
+c.append(d,ed,x);(!g.fim||g.fim>=h)?A.append(c):B.prepend(c)});
 [A,B].forEach(z=>{if(!z.children.length)z.append(el('div','Nenhuma folga registrada.','card'))})}
 gf.onsubmit=e=>{e.preventDefault();const{nome,ini,fim}=Object.fromEntries(new FormData(gf));
 if(fim<ini)return msg('A data final é anterior à inicial.');
@@ -262,7 +262,7 @@ const outros=fol.filter(x=>x.id!==edG?.id&&x.ini<=fim&&ini<=x.fim);
 if(outros.some(x=>x.nome.trim().toLowerCase()===nome.trim().toLowerCase()))return msg('Essa pessoa já tem folga nesse período.');
 grava(e,'folgas',edG,{},()=>{fimG();if(outros.length)alerta('Salvo. Atenção: também de folga no período: '+outros.map(x=>x.nome).join(', '))})};
 function alerta(t){setTimeout(()=>msg(t))}
-$('#eg').onclick=()=>baixa('folgas-pousada.csv',csv(['Funcionário','De','Até','Tipo','Observação'],['nome','ini','fim','tipo','obs'],fol));
+$('#eg').onclick=()=>baixa('folgas-pousada.csv',csv(['Funcionário','De','Até','Tipo','Observação'],['nome','ini','fim','tipo','obs'],fol.map(x=>({...x,obs:(fixa(x)?periodo(x)+' ':'')+(x.obs||'')}))));
 (async()=>{if(!window.claude)return;const d=await window.claude.use('db');d&&d.collection('folgas').onSnapshot(s=>{fol=s.docs.map(x=>({...x.data(),id:x.id}));folgas();previa()},()=>msg('Erro ao carregar as folgas.'))})();
 const pf=$('#pf');
 function aplica(){preenche(pf,{tema:raiz.dataset.theme,abertura:'sim',efeitos:'sim',...perfil,...{tema:raiz.dataset.theme}});if(!edI&&!f.por.value)f.por.value=perfil.nome||'';
@@ -406,7 +406,65 @@ const soltar=ev=>{removeEventListener('pointermove',mover);removeEventListener('
 if(ev.type==='pointercancel')return;if(!v)return editaAtiv(x);if(alvo&&alvo.dataset.dia!==x.data)db.doc('atividades/'+x.id).update({data:alvo.dataset.dia}).then(()=>msg('Atividade movida ✔'),()=>msg('Não foi possível mover.'))};
 addEventListener('pointermove',mover);addEventListener('pointerup',soltar);addEventListener('pointercancel',soltar)};const k=el('button',x.feito?'✓ Concluída':'○ Concluir','marca');k.type='button';k.setAttribute('aria-label','Concluir');if(x.feito)k.dataset.feito=1;
 k.onpointerdown=e=>e.stopPropagation();k.onclick=e=>{e.stopPropagation();db.doc('atividades/'+x.id).update({feito:!x.feito}).catch(()=>msg('Não foi possível alterar.'))};
-const n=el('span',f.textContent);f.textContent='';f.append(n,k);return f}
+const n=el('span',f.textContent);f.textContent='';f.append(selo(x.prio),n,k);return f}
 ver.onclick=()=>{aberto=!aberto;box.hidden=!aberto;document.querySelector('main').style.maxWidth=aberto?'1400px':'';outros().forEach(x=>x.hidden=aberto);ver.textContent=aberto?'Ver em lista':'Ver em calendário';semana()};
 const antes=painel;painel=()=>{antes();semana()};}
+</script><style>dialog{border:0;border-radius:22px;padding:0;width:min(520px,94vw);max-height:90vh;background:var(--c);color:var(--t);box-shadow:0 30px 80px #0008}dialog::backdrop{background:#1f2b1a99;backdrop-filter:blur(3px)}dialog[open]{animation:up .3s}dialog .card{margin:0;border:0;box-shadow:none}dialog>.topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0;font:20px Georgia,serif}
+.selo{display:inline-block;font:600 11px system-ui;padding:2px 8px;border-radius:20px;margin:0 6px 4px 0;background:#e4eadd;color:#35462f}.selo.u{background:#b3261e;color:#fff}.selo.i{background:#f0c25c;color:#3a2a00}
+#lupa{padding:8px 11px;border-color:var(--l)}.qt{display:flex;justify-content:space-between;align-items:center;gap:8px}.qt button{padding:2px 9px;font-size:12px}.res{display:block;width:100%;text-align:left;margin-top:8px}</style>
+<script>
+function selo(p){const e=el('span',p&&p!=='Normal'?p:'','selo'+(p==='Urgente'?' u':p==='Importante'?' i':''));e.hidden=!e.textContent;return e}
+function fixa(x){return x.fixo!==undefined&&x.fixo!==''}
+const DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function periodo(x){if(fixa(x))return(x.fixo==='0'||x.fixo==='6'?'Todo ':'Toda ')+DIAS[x.fixo]+' · desde '+br(x.ini)+(x.fim?' até '+br(x.fim):'');return br(x.ini)+(x.fim!==x.ini?' a '+br(x.fim):'')}
+function janela(titulo){const d=el('dialog'),t=el('div','','topo'),x=el('button','✕');x.type='button';x.setAttribute('aria-label','Fechar');t.append(el('span',titulo),x);d.append(t);document.body.append(d);x.onclick=()=>d.close();return d}
+// prioridade e popup
+{const l=el('label','Prioridade'),sel=el('select');sel.name='prio';['Normal','Urgente','Importante','Rotina'].forEach(o=>sel.append(el('option',o)));l.append(sel);af.elements.titulo.parentElement.after(l);
+const dlg=janela('Atividade'),antigo=af.previousElementSibling;if(antigo?.classList.contains('novo'))antigo.hidden=true;dlg.append(af);
+const abre=()=>{af.hidden=false;if(!af.elements.prio.value)af.elements.prio.value='Normal';if(!dlg.open)dlg.showModal()};
+const nova=()=>{fimA();setTimeout(abre)};
+new MutationObserver(()=>{if(cA.hidden){dlg.close()}else abre()}).observe(cA,{attributes:true,attributeFilter:['hidden']});
+dlg.addEventListener('close',()=>{if(edA)fimA()});
+const botao=()=>{const b=el('button','+ Nova atividade','novo');b.type='button';b.onclick=nova;return b};
+const q=$('#qf'),bq=q.previousElementSibling,tq=bq.previousElementSibling;bq.before(botao());bq.hidden=q.hidden=tq.hidden=true;
+$('#ativ h2').after(botao())}
+// folgas fixas
+{const l=el('label','Folga fixa'),sel=el('select');sel.name='fixo';sel.append(new Option('Não repete',''));[1,2,3,4,5,6,0].forEach(i=>sel.append(new Option((i===0||i===6?'Todo ':'Toda ')+DIAS[i],i)));l.append(sel);gf.elements.nome.parentElement.after(l);
+sel.onchange=()=>gf.elements.fim.required=!sel.value;
+folgam=d=>fol.filter(x=>x.ini<=d&&(fixa(x)?(!x.fim||d<=x.fim)&&new Date(d+'T12:00').getDay()==x.fixo:d<=x.fim));
+gf.onsubmit=e=>{const o=Object.fromEntries(new FormData(gf));e.preventDefault();if(o.fim&&o.fim<o.ini)return msg('A data final é anterior à inicial.');
+const n=v=>v.trim().toLowerCase();if(fol.some(x=>x.id!==edG?.id&&n(x.nome)===n(o.nome)&&(o.fixo?x.fixo===o.fixo:!fixa(x)&&x.ini<=o.fim&&o.ini<=x.fim)))return msg('Essa pessoa já tem essa folga.');
+grava(e,'folgas',edG,{},()=>{fimG();gf.elements.fim.required=true})};
+new MutationObserver(()=>gf.elements.fim.required=!sel.value).observe(cG,{attributes:true})}
+// perguntas do relatório
+{const PADRAO=[{id:'plantao',t:'Quem ficou de plantão'},{id:'visitas',t:'Visitas recebidas (quem, a quem, horário)'},{id:'materiais',t:'Materiais para a pousada'},{id:'ocorr',t:'Ocorrências e observações'}];
+let perg=PADRAO,arma=null;const area=el('div'),salvar=rf.querySelector('button.p');
+['plantao','visitas','materiais','ocorr'].forEach(n=>rf.elements[n].parentElement.remove());
+const nova=el('div','','acts'),campo=el('input'),add=el('button','+ Pergunta');campo.placeholder='Escreva uma nova pergunta';campo.setAttribute('aria-label','Nova pergunta');campo.style.flex=1;add.type='button';nova.append(campo,add);
+salvar.before(area,nova);nova.style.marginBottom='10px';
+const respostas=()=>Object.fromEntries([...area.querySelectorAll('textarea')].map(a=>[a.name,a.value]));
+const grave=l=>db?db.doc('config/relatorio').set({perguntas:l}).catch(()=>msg('Não foi possível salvar a pergunta.')):msg('Banco de dados indisponível.');
+function desenha(v){area.textContent='';perg.forEach(q=>{const l=el('label'),h=el('div','','qt'),x=el('button',arma===q.id?'Confirmar':'✕'),a=el('textarea');x.type='button';x.setAttribute('aria-label','Excluir pergunta');
+x.onclick=e=>{e.preventDefault();if(arma!==q.id){arma=q.id;return desenha(respostas())}arma=null;grave(perg.filter(p=>p.id!==q.id))};
+h.append(el('span',q.t),x);a.name=q.id;a.rows=3;a.value=v[q.id]||'';l.append(h,a);area.append(l)})}
+add.onclick=()=>{const t=campo.value.trim();if(!t)return;campo.value='';grave([...perg,{id:'q'+Date.now(),t}])};
+campo.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add.click()}};
+function montar(){const d=rd.value,v=respostas(),lista=a=>a.join('\n')||'—';
+return `RELATÓRIO DIÁRIO – POUSADA JOÃO DE DEUS\nData: ${br(d)}\n\n${perg.map(q=>q.t.toUpperCase()+':\n'+(v[q.id]?.trim()||'—')).join('\n\n')}\n\nITENS RECEBIDOS DE FAMILIARES:\n${lista(itens.filter(i=>i.data===d).map(i=>`• ${i.qtd} ${i.un} ${i.item} (${i.cat}) – para ${i.para}`))}\n\nFOLGAS:\n${lista(folgam(d).map(x=>`• ${x.nome} (${x.tipo})`))}\n\nATIVIDADES DO DIA:\n${lista(doDia(d).map(a=>`• ${a.feito?'[feito]':'[pendente]'} ${a.prio&&a.prio!=='Normal'?'['+a.prio+'] ':''}${a.hora||''} ${a.titulo}${a.resp?' – '+a.resp:''}`))}`}
+texto=()=>man??montar();
+carrega=()=>{const r=rels[rd.value]||{};man=r.editado?r.texto:null;desenha(r.resp||r);dirty=false;previa()};rd.onchange=carrega;
+rf.onsubmit=async e=>{e.preventDefault();if(!db)return msg('Banco de dados indisponível: nada foi salvo.');
+try{await db.doc('relatorios/'+rd.value).set({data:rd.value,resp:respostas(),texto:texto(),editado:man!==null,salvoEm:new Date().toLocaleString('pt-BR')});dirty=false;msg('Relatório salvo ✔')}catch(x){msg('Não foi possível salvar o relatório.')}};
+$('#er').onclick=()=>baixa('relatorios-pousada.csv',csv(['Data','Relatório'],['data','texto'],Object.values(rels)));
+desenha({});previa();
+(async()=>{if(!window.claude)return;const b=await window.claude.use('db');b&&b.collection('config').onSnapshot(z=>{const c=z.docs.find(x=>x.id==='relatorio');const v=respostas();perg=c?c.data().perguntas:PADRAO;desenha(dirty?v:(rels[rd.value]?.resp||rels[rd.value]||v));previa()})})()}
+// lupa
+{const b=el('button');b.id='lupa';b.type='button';b.setAttribute('aria-label','Pesquisar');b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></svg>';$('#tema').before(b);
+const dlg=janela('Pesquisar'),c=el('div','','card'),i=el('input'),r=el('div');i.type='search';i.placeholder='Nome, atividade, item, data…';c.append(i,r);dlg.append(c);
+const busca=()=>{r.textContent='';const q=i.value.trim().toLowerCase();if(q.length<2)return r.append(el('p','Digite ao menos 2 letras.'));
+const todos=[...ats.map(a=>['ativ','Atividade',a.titulo+' · '+br(a.data),a]),...itens.map(a=>['itens','Recebido',a.item+' · para '+a.para,a]),...fol.map(a=>['folg','Folga',a.nome+' · '+periodo(a),a]),...Object.values(rels).map(a=>['rel','Relatório',br(a.data),a]),...Object.entries(dados).flatMap(([k,l])=>l.map(a=>[k,CFG[k].t,a.nome,a]))];
+const l=todos.filter(t=>(t[2]+' '+JSON.stringify(t[3])).toLowerCase().includes(q)).slice(0,20);if(!l.length)r.append(el('p','Nada encontrado.'));
+l.forEach(([v,t,n,o])=>{const x=el('button',t+': '+n,'res');x.onclick=()=>{dlg.close();aba(v);if(v==='ativ')editaAtiv(o);if(v==='itens')editaItem(o);if(v==='rel'){rd.value=o.data;carrega()}};r.append(x)})};
+i.oninput=busca;b.onclick=()=>{i.value='';busca();dlg.showModal();i.focus()}}
+painel();folgas();
 </script></body></html>

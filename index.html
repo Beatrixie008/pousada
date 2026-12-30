@@ -76,7 +76,7 @@ if(n==='downloads')return{save:async({filename,data})=>{const a=document.createE
 if(n==='assets'){return null;const st=firebase.storage();return{upload:async f=>{const id=crypto.randomUUID();await st.ref('arquivos/'+id).put(f,{contentDisposition:"attachment; filename*=UTF-8''"+encodeURIComponent(f.name)});return{id}},
 baixar:async id=>{location.href=await st.ref('arquivos/'+id).getDownloadURL()}}}return null}};
 addEventListener('DOMContentLoaded',()=>{
-const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 11</small></div>';
+const t=document.createElement('form');t.id='tranca';t.innerHTML='<div><h2>Pousada João de Deus</h2><input name="email" type="email" placeholder="E-mail" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required><button class="p">Entrar</button><button type="button" id="criar">Criar conta</button><button type="button" id="google">Entrar com Google</button><button type="button" id="esqueci">Criar ou recuperar senha</button><p id="aviso-login" role="alert"></p><small>Versão 12</small></div>';
 document.body.append(t);
 const diz=m=>t.querySelector('#aviso-login').textContent=m,persist=()=>auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
 t.onsubmit=async e=>{e.preventDefault();try{await persist();await auth.signInWithEmailAndPassword(t.email.value,t.senha.value)}catch(x){diz('E-mail ou senha inválidos.')}};
@@ -110,7 +110,7 @@ const s=document.createElement('button');s.textContent='Sair';s.onclick=()=>auth
 <div class="r"><label>Quantidade<input type="number" name="qtd" min="1" value="1" required></label><label>Unidade<input name="un" value="un"></label></div>
 <label>Para quem (hóspede/acolhido)<input name="para" required></label>
 <div class="r"><label>Entregue por (familiar)<input name="de"></label><label>Recebido por<input name="por" required></label></div>
-<label>Observação (validade, dosagem…)<input name="obs"></label>
+<label>Observação (validade, dosagem…)<input name="obs"></label><label>Término (opcional)<input type="date" name="termino"></label>
 <button class="p" style="width:100%">Registrar recebimento</button></form>
 <label>Buscar<input id="q" type="search" placeholder="nome, item, categoria ou data"></label><div id="lista"></div>
 </section>
@@ -172,7 +172,7 @@ $('#cp').onclick=()=>navigator.clipboard.writeText(texto()).then(()=>msg('Relat�
 async function baixa(filename,data){if(!dl)return msg('Download indisponível nesta visualização.');try{await dl.save({filename,data})}catch(e){msg('Download não concluído.')}}
 const csv=(h,k,l)=>'\ufeff'+[h,...l.map(o=>k.map(n=>o[n]??''))].map(r=>r.map(v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
 $('#tx').onclick=()=>baixa(`relatorio-${rd.value}.txt`,texto());
-$('#ei').onclick=()=>baixa('itens-pousada.csv',csv(['Data','Categoria','Item','Quantidade','Unidade','Para','Entregue por','Recebido por','Observação'],['data','cat','item','qtd','un','para','de','por','obs'],itens));
+$('#ei').onclick=()=>baixa('itens-pousada.csv',csv(['Data','Categoria','Item','Quantidade','Unidade','Para','Entregue por','Recebido por','Observação','Término'],['data','cat','item','qtd','un','para','de','por','obs','termino'],itens));
 $('#er').onclick=()=>baixa('relatorios-pousada.csv',csv(['Data','Plantão','Visitas','Materiais','Ocorrências'],['data','plantao','visitas','materiais','ocorr'],Object.values(rels)));
 (async()=>{const use=n=>window.claude?window.claude.use(n):null;
 use('downloads')&&use('downloads').then(x=>dl=x);
@@ -476,7 +476,7 @@ const cat=el('select');[...f.elements.cat.options].forEach(o=>cat.append(el('opt
 const item=el('input');item.required=true;const qtd=el('input');qtd.type='number';qtd.min=1;qtd.value=1;qtd.required=true;const un=el('input');un.value='un';
 const r=el('div','','r');r.append(campo('Quantidade','qtd',qtd),campo('Unidade','un',un));
 const tira=el('button','Remover este item');tira.type='button';tira.onclick=()=>b.remove();
-b.append(campo('Categoria','cat',cat),campo('Item','item',item),r,campo('Observação','obs',el('input')),tira);extras.append(b);item.focus()}
+b.append(campo('Categoria','cat',cat),campo('Item','item',item),r,campo('Observação','obs',el('input')),campo('Término (opcional)','termino',Object.assign(el('input'),{type:'date'})),tira);extras.append(b);item.focus()}
 mais.onclick=linha;
 const limpa=()=>{extras.textContent='';mais.hidden=!!edI};
 new MutationObserver(limpa).observe(cI,{attributes:true,attributeFilter:['hidden']});
@@ -518,4 +518,43 @@ form.onsubmit=async e=>{e.preventDefault();if(!db)return msg('Banco de dados ind
 const{id,...ant}=ed||{};ok.disabled=true;try{await db.doc('notas/'+(id||crypto.randomUUID())).set({ts:Date.now(),...ant,...Object.fromEntries(new FormData(form)),em:new Date().toLocaleString('pt-BR'),por:perfil.nome||''});dlg.close();msg('Salvo ✔')}catch(z){msg('Não foi possível salvar a nota.')}ok.disabled=false};
 desenha();
 (async()=>{if(!window.claude)return;const b=await window.claude.use('db');b&&b.collection('notas').onSnapshot(z=>{dados.notas=z.docs.map(d=>({...d.data(),id:d.id}));desenha()},()=>msg('Erro ao carregar as notas.'))})()}
+</script><style>.pasta summary{font-size:17px;display:flex;gap:10px;align-items:center}.pasta summary span{flex:1}.pasta summary::-webkit-details-marker{display:none}.rec{border:1px solid var(--l);border-radius:12px;padding:10px;margin-top:10px}.todos{width:100%;margin-bottom:10px}</style>
+<script>
+{const abertas=new Set(),chave=n=>n.trim().replace(/\s+/g,' ').toLocaleUpperCase('pt-BR');
+const recibos=l=>{const m=new Map();[...l].sort((a,b)=>b.data.localeCompare(a.data)||b.ts-a.ts).forEach(i=>{const k=(i.lote||i.id)+'|'+chave(i.para)+'|'+i.data;m.set(k,[...(m.get(k)||[]),i])});return[...m.values()]};
+// desenha os recibos em páginas A4
+function paginas(lista_){const W=1240,H=1754,M=80,cols=[0,250,770,900,1080],pags=[];let cv,c,y;
+const nova=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);pags.push(cv);y=M};
+const quebra=(t,larg,neg)=>{c.font=(neg?'bold ':'')+'24px Arial';const out=[];let ln='';for(const ch of String(t)){if(c.measureText(ln+ch).width>larg&&ln){const i=ln.lastIndexOf(' ');if(i>0){out.push(ln.slice(0,i));ln=ln.slice(i+1)}else{out.push(ln);ln=''}}ln+=ch}out.push(ln);return out};
+const linha=(cels,alt=76,cor='#000')=>{const prontas=cels.map(([a,b,t,n])=>[a,b,quebra(t,cols[b]-cols[a]-20,n),n]);const h=Math.max(alt,...prontas.map(x=>x[2].length*30+30));
+prontas.forEach(([a,b,ls,n])=>{c.strokeStyle=cor;c.lineWidth=2;c.strokeRect(M+cols[a],y,cols[b]-cols[a],h);c.fillStyle='#000';c.font=(n?'bold ':'')+'24px Arial';ls.forEach((t,i)=>c.fillText(t,M+cols[a]+10,y+h-18-(ls.length-1-i)*30))});y+=h};
+const cabeca=a=>{linha([[0,1,''],[1,4,'RECIBO DE MEDICAÇÕES,',1]],76,'#bbb');linha([[0,1,''],[1,4,'MATERIAIS DE HIGIENE E ROL DE ROUPAS',1]],76,'#bbb');y+=14;
+linha([[0,1,'HÓSPEDE',1],[1,2,chave(a.para),1],[2,3,'DATA',1],[3,4,br(a.data)]]);linha([[0,1,'QUANTIDADE',1],[1,2,'DISCRIMINAÇÃO DA MERCADORIA',1],[2,4,'TÉRMINO',1]])};
+nova();lista_.forEach(g=>{const a=g[0];if(y+420>H-M)nova();cabeca(a);
+g.forEach(i=>{if(y+200>H-M){nova();cabeca(a)}linha([[0,1,String(i.qtd).padStart(2,'0')+(i.un&&i.un!=='un'?' '+i.un:'')],[1,2,(i.item+(i.obs?' – '+i.obs:'')).toLocaleUpperCase('pt-BR')],[2,4,i.termino?br(i.termino):'']],66)});
+linha([[0,1,'RECEBIDO POR:',1],[1,4,[...new Set(g.map(i=>i.por))].join(', ').toLocaleUpperCase('pt-BR')]],70,'#bbb');y+=60});return pags}
+function pdf(pags){const enc=new TextEncoder(),partes=[],pos=[];let tam=0;const poe=x=>{const b=typeof x==='string'?enc.encode(x):x;partes.push(b);tam+=b.length};
+const obj=(n,corpo,bin)=>{pos[n]=tam;poe(n+' 0 obj\n'+corpo);if(bin){poe('\nstream\n');poe(bin);poe('\nendstream')}poe('\nendobj\n')};
+poe('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Count ${pags.length}/Kids[${pags.map((_,i)=>(3+i*3)+' 0 R').join(' ')}]>>`);
+pags.forEach((cv,i)=>{const n=3+i*3,img=Uint8Array.from(atob(cv.toDataURL('image/jpeg',.92).split(',')[1]),x=>x.charCodeAt(0)),cmd=enc.encode('q 595 0 0 842 0 0 cm /I Do Q');
+obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`);obj(n+1,`<</Length ${cmd.length}>>`,cmd);
+obj(n+2,`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>`,img)});
+const ini=tam,total=3+pags.length*3;poe(`xref\n0 ${total}\n0000000000 65535 f \n`);for(let n=1;n<total;n++)poe(String(pos[n]).padStart(10,'0')+' 00000 n \n');poe(`trailer\n<</Size ${total}/Root 1 0 R>>\nstartxref\n${ini}\n%%EOF`);return new Blob(partes,{type:'application/pdf'})}
+const exporta=(g,nome)=>{if(!g.length)return msg('Não há recebimentos para gerar.');try{baixa(nome.replace(/[^\p{L}\p{N}]+/gu,'-')+'.pdf',pdf(paginas(g)))}catch(e){msg('Não foi possível gerar o recibo.')}};
+const botao=(t,fn,cls)=>{const b=el('button',t,cls);b.type='button';b.onclick=fn;return b};
+$('#q').parentElement.before(botao('⬇ Gerar todos os recibos (PDF)',()=>exporta(recibos(itens),'recibos-todos'),'p todos'));
+let antes=null;
+lista=()=>{const q=$('#q').value.trim().toLowerCase(),box=$('#lista');box.textContent='';
+if(antes&&itens.length)itens.filter(i=>!antes.has(i.id)).forEach(i=>abertas.add(chave(i.para)));if(itens.length)antes=new Set(itens.map(i=>i.id));
+const l=itens.filter(i=>[i.item,i.para,i.de,i.cat,br(i.data)].join(' ').toLowerCase().includes(q));
+if(!l.length)return box.append(el('div','Nenhum item encontrado.','card'));
+const pastas=new Map();l.forEach(i=>{const k=chave(i.para);pastas.set(k,[...(pastas.get(k)||[]),i])});
+[...pastas].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([k,its])=>{const d=el('details','','card pasta'),sm=el('summary'),rs=recibos(its);d.open=!!q||abertas.has(k);
+sm.append('📁',el('span',k),el('small',rs.length+(rs.length>1?' recibos':' recibo')));sm.onclick=()=>setTimeout(()=>d.open?abertas.add(k):abertas.delete(k));
+d.append(sm,botao('Gerar todos os recibos deste hóspede',()=>exporta(recibos(itens.filter(i=>chave(i.para)===k)),'recibos-'+k),'todos'));d.children[1].style.marginTop='10px';
+rs.forEach(g=>{const a=g[0],c=el('div','','rec');c.append(el('b',br(a.data)+' · '+g.length+(g.length>1?' itens':' item')),el('br'),el('small','entregue por '+(a.de||'—')+' · recebido por '+a.por));
+g.forEach(i=>{const ln=el('div','','ln'),t=el('div'),ed=botao('✎',()=>editaItem(i)),x=botao(arm===i.id?'Confirmar':'✕',()=>{if(arm!==i.id){arm=i.id;return lista()}descartar('itens',i,i.qtd+' '+i.un+' · '+i.item+' (para '+i.para+')').catch(()=>msg('Sem permissão para excluir.'))});
+ed.setAttribute('aria-label','Abrir e editar');x.setAttribute('aria-label','Excluir item');t.append(el('b',i.qtd+' '+i.un+' · '+i.item),el('br'),el('small',i.cat+(i.obs?' · '+i.obs:'')+(i.termino?' · término '+br(i.termino):'')));ln.append(t,ed,x);c.append(ln)});
+const r=botao('Gerar este recibo',()=>exporta([g],'recibo-'+k+'-'+a.data),'p todos');r.style.margin='10px 0 0';c.append(r);d.append(c)});box.append(d)})};
+$('#q').oninput=lista;lista()}
 </script></body></html>
